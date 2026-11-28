@@ -1,2 +1,3 @@
 OctantSpecs の contracts/examples/mod-api から写した
-OctantSpecs ref: main（2026-11-12 に写した。hostVersion はテストが OctantCompass の版で、health.ready.json の instanceId はペアリングの結果で埋める）
+OctantSpecs ref: main（2026-11-15 に写した。hostVersion はテストが OctantCompass の版で、health.ready.json の instanceId はペアリングの結果で埋める）
+charts と count の例は 2026-11-27 に写した

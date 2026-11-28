@@ -415,6 +415,10 @@ class LocalDatabase:
         """What the DB folder's manifest says (VectorEngine.read_info)."""
         return self.engine.read_info(Path(path))
 
+    def presets(self, path):
+        """The hands of the DB folder, from its manifest (VectorEngine.read_presets)."""
+        return self.engine.read_presets(Path(path))
+
     def running(self):
         """{"what": "switch", "import", "check" or "update", "progress": {"done", "total"} while an update fetches
         its parts}, or None."""

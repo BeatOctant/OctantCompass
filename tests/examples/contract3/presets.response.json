@@ -20,6 +20,22 @@
       ]
     },
     { "id": "challenge", "label": "挑戦", "inputs": [{ "kind": "seed", "optional": true }] },
-    { "id": "again", "label": "久しぶり", "hint": "前に好きだったマップ", "inputs": [] }
+    { "id": "again", "label": "久しぶり", "hint": "前に好きで、1 か月遊んでいないマップ", "inputs": [] }
+  ],
+  "filters": [
+    { "id": "player.known", "source": "player", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Played maps", "ja": "遊んだマップ" } },
+    { "id": "player.goal", "source": "player", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Goals", "ja": "目標" } },
+    { "id": "player.liked", "source": "player", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Liked maps", "ja": "好意のマップ" } },
+    { "id": "player.deleted", "source": "player", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Deleted maps", "ja": "削除したマップ" } },
+    { "id": "player.downvoted", "source": "player", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Downvoted maps", "ja": "Downvote したマップ" } },
+    { "id": "player.daysSincePlayed", "source": "player", "type": "range", "unit": "days",
+      "label": { "en": "Days since played", "ja": "最後に遊んでからの日数" } },
+    { "id": "player.outOfRange", "source": "player", "type": "set", "modes": ["exclude", "include"],
+      "label": { "en": "Outside your range", "ja": "実力の範囲の外" } }
   ]
 }

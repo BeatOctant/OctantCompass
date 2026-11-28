@@ -1,5 +1,5 @@
 {
-  "apiVersion": "2.0",
+  "apiVersion": "3.1",
   "hostVersion": "0.1.0",
   "status": "degraded",
   "reason": "schema_unsupported",

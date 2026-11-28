@@ -368,7 +368,7 @@ let status = null;  // 動いている OctantCompass の /manage/status
 let dbView = null;  // DB の欄（manager.py の database）: 使っている DB のフォルダとその manifest。動いていても止まっていても窓が読む
 let windowInfo = null;  // この窓の OctantCompass の版とデータフォルダ
 let closeRefused = false;  // DB の作業中に窓を閉じようとした（終わるまで閉じない）
-let presetsFor = undefined;
+let presetsShown = undefined;  // 出している手札の revision（DB の欄が新しい一覧を持ってきたら描き直す）
 
 function reasonText(code) { return code ? (TX[`reason.${code}`] || EN[`reason.${code}`] ? T(`reason.${code}`) : code) : null; }
 
@@ -399,8 +399,8 @@ async function refreshStatus() {
   restartSeen = restartNumber;
   renderStatus();
   if (was !== running || restarted) { refreshSettings(); refreshEnvs(); refreshLog(); }
-  const version = status && status.status === 'ready' ? status.db?.dbVersion : null;
-  if (version !== presetsFor) { presetsFor = version; refreshPresets(); }
+  const revision = dbView?.presets?.revision ?? null;
+  if (revision !== presetsShown) { presetsShown = revision; renderPresets(); }
 }
 
 const none = () => H('state.none');
@@ -636,17 +636,17 @@ function showTab(tab) {
 $('tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
 
 // ---- 手札（OctantVector が返した一覧を見せるだけ） ----
-async function refreshPresets() {
-  if (!presetsFor) {
+// 窓が使っている DB のフォルダのマニフェストから OctantVector が読む（DB の欄と同じ。読み込みはしない）ので、
+// 止まっている間も、DB を手放している間も出る
+function renderPresets() {
+  const hands = dbView?.presets;
+  if (!hands) {
     $('presets-revision').textContent = '';
     $('presets').innerHTML = `<div class="empty">${H('presets.notReady')}</div>`;
     return;
   }
-  let result;
-  try { result = await api('/manage/presets'); } catch (e) { return; }
-  if (!result.ok) return;
-  const list = result.data.presets || [];
-  $('presets-revision').textContent = result.data.revision ? T('presets.revision', { revision: result.data.revision }) : '';
+  const list = hands.presets || [];
+  $('presets-revision').textContent = hands.revision ? T('presets.revision', { revision: hands.revision }) : '';
   if (!list.length) { $('presets').innerHTML = `<div class="empty">${H('presets.empty')}</div>`; return; }
   let html = '';
   let group = null;
@@ -910,7 +910,7 @@ async function applyLanguage() {
   await loadLang();
   renderStatus();
   renderSettings();
-  refreshPresets();
+  renderPresets();
   refreshEnvs();
   refreshLog();
 }

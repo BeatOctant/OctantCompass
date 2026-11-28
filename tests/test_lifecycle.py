@@ -55,7 +55,7 @@ def server(tmp_path):
 
 def request(info, path, body=None, token=None):
     from urllib.request import Request
-    headers = {"OctantPath-Api-Version": "2.0"}
+    headers = {"OctantPath-Api-Version": "3.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     data = None if body is None else json.dumps(body).encode()

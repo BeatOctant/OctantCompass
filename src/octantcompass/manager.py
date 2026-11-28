@@ -5,8 +5,9 @@ The window owns three things, so that they work while the host is stopped: the s
 what the DB in use says and switches, imports and updates it as the `db` commands do (dbupdate.LocalDatabase),
 handing the new DB to the host, which adopts it at once when it runs and at its next start when not. A setting that
 keeps the host from starting (a port in use, an address this PC does not have) is changed here and the host started
-again, with the reason it stopped shown. Everything else the window shows (state, hands, paired environments,
-pairing codes, the log) needs the running host and comes from its management API (manage.py) as it is.
+again, with the reason it stopped shown. The DB's hands (presets) are read from its manifest too, so they show while
+the host is stopped or has let the DB go. Everything else the window shows (state, paired environments, pairing
+codes, the log) needs the running host and comes from its management API (manage.py) as it is.
 """
 
 import json
@@ -121,7 +122,8 @@ class Manager:
 
     def database(self, host=None):
         """The DB section, while the host runs or not: the folder in use (the running host's, else the one a start
-        uses), what its manifest says ("info"; "problem" when it cannot be read: a reason code as the host's), the
+        uses), what its manifest says ("info"; "problem" when it cannot be read: a reason code as the host's), its
+        hands as OctantVector lists them ("presets": {"revision", "presets"}, None when they cannot be read), the
         folder asked for that the host has not adopted yet ("pending"), the DB work running here, and the index URL
         an update uses when none is written."""
         try:
@@ -133,8 +135,8 @@ class Manager:
             pending = self.local.pending()
         except (OSError, ValueError):
             path = pending = None  # db-selection.json or db-request.json is unreadable; the host says why it stops
-        info, problem = self._read(path) if path is not None else (None, None)
-        return {"path": None if path is None else str(path), "info": info, "problem": problem,
+        info, presets, problem = self._read(path) if path is not None else (None, None, None)
+        return {"path": None if path is None else str(path), "info": info, "presets": presets, "problem": problem,
                 "pending": None if pending is None else str(pending), "work": self.local.running(),
                 "indexUrl": None if config is None else config.index_url}
 
@@ -146,7 +148,8 @@ class Manager:
         return None if config is None else self.local.in_use(config)
 
     def _read(self, path):
-        """(summary of the DB folder's info, None) or (None, reason code); kept until its manifest changes."""
+        """(summary of the DB folder's info, its hands or None, None) or (None, None, reason code); kept until its
+        manifest changes."""
         try:
             changed = (path / "manifest.json").stat().st_mtime_ns
         except OSError:
@@ -154,17 +157,23 @@ class Manager:
         if self.shown is not None and self.shown[:2] == (path, changed) and changed is not None:
             return self.shown[2]
         try:
-            shown = summary(self.local.info(path)), None
+            info = summary(self.local.info(path))
         except FileNotFoundError:
-            shown = None, "db_missing"
+            shown = None, None, "db_missing"
         except VersionError:
-            shown = None, "schema_unsupported"
+            shown = None, None, "schema_unsupported"
         except EngineUnavailableError:
-            shown = None, "engine_unavailable"
+            shown = None, None, "engine_unavailable"
         except EngineIncompatibleError:
-            shown = None, "engine_incompatible"
+            shown = None, None, "engine_incompatible"
         except (OSError, DBError):
-            shown = None, "db_invalid"
+            shown = None, None, "db_invalid"
+        else:
+            try:
+                presets = self.local.presets(path)
+            except (OSError, DBError):
+                presets = None  # the manifest changed between the two reads; the next status reads both again
+            shown = info, presets, None
         self.shown = path, changed, shown
         return shown
 

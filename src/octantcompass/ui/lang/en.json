@@ -95,7 +95,7 @@
   "envs.copied": "Copied",
   "presets.title": "Types",
   "presets.revision": "revision {revision}",
-  "presets.notReady": "Shown when the DB is ready",
+  "presets.notReady": "Shown once the DB can be read",
   "presets.seed": "starting map",
   "presets.seedOptional": "starting map (optional)",
   "presets.empty": "No types",

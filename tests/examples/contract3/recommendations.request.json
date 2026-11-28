@@ -6,5 +6,8 @@
   "exclude": [
     { "hash": "4444444444444444444444444444444444444444", "reason": "downloaded_and_rejected" }
   ],
-  "params": { "k": 5, "sessionGapMinutes": 30, "warmupPlays": 3 }
+  "params": {
+    "k": 5, "sessionGapMinutes": 30, "warmupPlays": 3,
+    "filters": { "player.known": "exclude", "player.deleted": "exclude", "player.downvoted": "exclude" }
+  }
 }

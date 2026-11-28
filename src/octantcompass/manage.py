@@ -1,7 +1,8 @@
-"""The management API at /manage/: what the OctantCompass window (window.py) asks the running host for. State, hands,
+"""The management API at /manage/: what the OctantCompass window (window.py) asks the running host for. State,
 paired environments and pairing codes, the recent log, the settings in use, restart and stop. The window changes
-settings.json itself and switches, imports and updates the DB itself, handing the new DB to the host as a request
-(manager.py, dbupdate.LocalDatabase), so they work while the host is stopped.
+settings.json itself, reads the DB's info and hands from its manifest, and switches, imports and updates the DB itself,
+handing the new DB to the host as a request (manager.py, dbupdate.LocalDatabase), so they work while the host is
+stopped.
 
 It is not part of contract 3 (OctantPath to OctantCompass). It answers loopback clients only, even when the host listens
 beyond 127.0.0.1. Its client is a program on this PC (the window's Python), never a web page, so a page is kept out
@@ -111,6 +112,8 @@ def create_router(live, pairing, state, cache, recent, api_version, use=lambda: 
                 "dataDir": config.places.shown(), "listen": server.get("listen"), "startedAt": server.get("startedAt"),
                 "canStop": callable(getattr(request.app.state, "stop", None)),
                 "canRestart": callable(getattr(request.app.state, "restart", None)), "pid": os.getpid(),
+                # The standalone executable is two processes: whoever started it knows the outer one (launch.py).
+                "parentPid": os.getppid(),
                 # The last restart from the window: its number, whether the new listener came up, and why not.
                 "restart": getattr(request.app.state, "restart_result", None)}
 
@@ -139,17 +142,6 @@ def create_router(live, pairing, state, cache, recent, api_version, use=lambda: 
             return refuse(400, "invalid_setting")
         log.info("setting %s changed in the window and applied", body.key)
         return {"applied": True}
-
-    @router.get("/presets")
-    async def presets(request: Request):
-        if refused := allowed(request):
-            return refused
-        use()
-        snapshot = state.snapshot
-        if snapshot.status != "ready":
-            return refuse(503, "not_ready")
-        # Relayed as OctantVector returns them; the window only shows the list.
-        return await asyncio.to_thread(state.engine.presets, snapshot.db)
 
     @router.get("/environments")
     async def environments(request: Request):

@@ -25,7 +25,7 @@ def connected(tmp_path, engine, clock=lambda: EXAMPLE_NOW):
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
     token = pairing.pair("synthetic", "synthetic environment")
-    headers = {"OctantPath-Api-Version": "2.0", "Authorization": f"Bearer {token}"}
+    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f"Bearer {token}"}
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, EngineState(engine), clock=clock)) as client:
         deadline = time.monotonic() + 3
         while client.get("/v1/health").json()["status"] == "loading":
@@ -156,7 +156,7 @@ def test_loading_recommendation_returns_503_and_engine_does_not_block_health(tmp
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
     token = pairing.pair("synthetic", "synthetic")
-    headers = {"OctantPath-Api-Version": "2.0", "Authorization": f"Bearer {token}"}
+    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f"Bearer {token}"}
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, EngineState(Engine()))) as client:
         try:
             assert load_started.wait(timeout=2)

@@ -6,6 +6,8 @@
     { "from": "9999999999999999999999999999999999999999", "to": "1111111111111111111111111111111111111111" }
   ],
   "ignoredWeights": [],
+  "ignoredFilters": [],
+  "overriddenFilters": [],
   "candidates": [
     {
       "rank": 1,

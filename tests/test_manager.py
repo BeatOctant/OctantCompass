@@ -7,7 +7,7 @@ import pytest
 from octantcompass import shortcut
 from octantcompass.config import DEFAULTS, EDITABLE, Config
 from octantcompass.engine import DBError, summary
-from octantcompass.engine.fake import FakeVectorEngine
+from octantcompass.engine.fake import PRESETS, FakeVectorEngine
 from octantcompass.lifecycle import connection_path
 from octantcompass.manager import Manager, Refused
 from octantcompass.places import Places
@@ -73,10 +73,11 @@ def test_the_db_section_works_while_the_host_is_stopped(tmp_path):
     manager = manager_for(tmp_path, engine)
     status = manager.status()
     assert status["running"] is False and status["window"]["dataDir"] == str(tmp_path)
-    assert status["db"] == {"path": str(tmp_path / "db"), "info": summary(info), "problem": None, "pending": None,
-                            "work": None, "indexUrl": DEFAULTS["index_url"]}
+    assert status["db"] == {"path": str(tmp_path / "db"), "info": summary(info), "presets": PRESETS, "problem": None,
+                            "pending": None, "work": None, "indexUrl": DEFAULTS["index_url"]}
     assert summary(info)["views"] == ["tags", "audio"] and summary(info)["credits"] == {"tags": ["BeatSaver"]}
-    assert engine.calls == [("read_info", tmp_path / "db")]
+    # The hands too, from the manifest: shown while the host is stopped (2026-11-14)
+    assert engine.calls == [("read_info", tmp_path / "db"), ("read_presets", tmp_path / "db")]
 
     other = tmp_path / "other"
     other.mkdir()
@@ -91,7 +92,8 @@ def test_the_db_section_works_while_the_host_is_stopped(tmp_path):
     with pytest.raises(Refused) as refused:
         manager.switch_db(str(other))
     assert refused.value.code == "db_switch_failed"
-    assert manager.status()["db"]["problem"] == "db_invalid"
+    db = manager.status()["db"]
+    assert db["problem"] == "db_invalid" and db["info"] is None and db["presets"] is None
 
     # An update needs an https index: the setting's, unless one is given.
     settings = tmp_path / "settings.json"

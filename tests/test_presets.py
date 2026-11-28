@@ -40,7 +40,11 @@ def assert_text(value):
 
 def assert_presets_shape(listing):
     """Contract 3 PresetsResponse, which contract 1 presets(db) returns as is."""
-    assert isinstance(listing["revision"], str) and isinstance(listing["presets"], list)
+    assert isinstance(listing["revision"], str) and isinstance(listing["presets"], list) and isinstance(listing["filters"], list)
+    for item in listing["filters"]:
+        assert {"id", "source", "type", "label"} <= item.keys()
+        assert re.fullmatch(r"(db|player)\.[A-Za-z0-9_]+", item["id"]) and item["id"].split(".")[0] == item["source"]
+        assert_text(item["label"])
     for preset in listing["presets"]:
         assert {"id", "label", "inputs"} <= preset.keys() <= {"id", "label", "group", "hint", "inputs"}
         assert re.fullmatch(r"[a-z0-9_-]+", preset["id"])
@@ -85,9 +89,13 @@ def test_preset_request_is_expanded_by_the_engine_then_relayed(tmp_path, example
         expected["requestId"] = response.json()["requestId"]
         assert response.json() == expected
 
-        engine.expansion = {"count": 5, "params": {"includeKnown": True}}
-        assert client.post("/v1/recommendations", json={"count": 5, "preset": "again"}, headers=headers).status_code == 200
-        assert engine.calls[-1] == ("recommend", [], {"count": 5}, {"includeKnown": True})
+        # A hand's filters come from OctantVector's expansion, never from OctantPath: a handFilters it sends is dropped.
+        engine.expansion = {"count": 5, "handFilters": {"player.known": "only"}, "params": {"filters": {"player.known": "exclude"}}}
+        body = {"count": 5, "preset": "again", "handFilters": {"player.goal": "only"}, "params": {"filters": {"player.known": "exclude"}}}
+        assert client.post("/v1/recommendations", json=body, headers=headers).status_code == 200
+        assert "handFilters" not in engine.expanded[-1] and engine.expanded[-1]["params"] == body["params"]
+        assert engine.calls[-1] == ("recommend", [], {"count": 5, "handFilters": {"player.known": "only"}},
+                                    {"filters": {"player.known": "exclude"}})
 
         assert client.post("/v1/recommendations", json={"count": 2}, headers=headers).status_code == 200
         assert engine.expanded[-1] == {"count": 2} and engine.calls[-1] == ("recommend", [], {"count": 2}, {})

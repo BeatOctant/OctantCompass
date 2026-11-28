@@ -55,7 +55,7 @@ def test_standalone_lifecycle_pair_history_profile_and_recommendations(executabl
             info = json.loads(connection.read_text())
             opener = build_opener(ProxyHandler({}))
             base = f'http://{info["host"]}:{info["port"]}'
-            headers = {"OctantPath-Api-Version": "2.0", "Content-Type": "application/json"}
+            headers = {"OctantPath-Api-Version": "3.0", "Content-Type": "application/json"}
             def call(path, body=None):
                 request = Request(base + path, headers=headers,
                                   data=None if body is None else json.dumps(body).encode())

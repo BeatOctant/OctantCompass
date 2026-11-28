@@ -1,0 +1,14 @@
+{
+  "dbVersion": "2026.10.04",
+  "maps": [
+    {
+      "hash": "1111111111111111111111111111111111111111",
+      "mappers": ["beatsaver:1001", "beatsaver:1002"],
+      "charts": [
+        { "characteristic": "Standard", "difficulty": "Expert", "playStyle": "Standard", "nps": 5.42, "npsPeak": 8.5, "njs": 18.0, "njsPlay": 18.0, "jd": 21.3, "reactionS": 0.59, "mods": [] },
+        { "characteristic": "Standard", "difficulty": "ExpertPlus", "playStyle": "Standard", "nps": 6.87, "npsPeak": 10.0, "njs": 20.0, "njsPlay": 20.0, "jd": 23.1, "reactionS": 0.58, "mods": ["Chroma"] }
+      ]
+    }
+  ],
+  "unknown": ["2222222222222222222222222222222222222222"]
+}

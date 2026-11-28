@@ -15,6 +15,7 @@ from .shortcut import make_shortcut, set_start_at_login
 from .window import WindowUnavailable, hide_console, run as run_window
 from .engine.octantvector import OctantVectorEngine
 from .engine.fake import FakeVectorEngine
+from .launch import launch
 from .lifecycle import serve
 from .pairing import Pairing
 from .places import Places
@@ -70,6 +71,13 @@ def build_parser():
     update = add(db, "update", "fetch a newer DB from the index and ask the host to switch to it", command="db update")
     update.add_argument("--index", help="index https URL; the setting index_url when omitted")
     update.add_argument("--check", action="store_true", help="only show what would be fetched")
+    launch = add(commands, "launch", "run a command (the game, as the Steam launch option `octantcompass launch "
+                 "%%command%%`) with OctantCompass running beside it: started first when it is not running, without a "
+                 "window, and stopped when the command ends if this started it; exits with the command's exit code",
+                 (host,), command="launch")
+    launch.description = launch.description.replace("%%", "%")
+    launch.add_argument("program", nargs=argparse.REMAINDER,
+                        help="the command and its arguments, run as given (a leading -- is dropped)")
     add(commands, "shortcut", "add the window to the applications menu (Linux) or the Start menu (Windows)",
         command="shortcut")
     return parser
@@ -95,6 +103,11 @@ def main(argv=None):
         arguments = ["gui"]
     args = parser.parse_args(arguments)
     places = Places.at(args.data_dir) if args.data_dir is not None else Places.default()
+    if args.command == "launch":
+        program = args.program[1:] if args.program[:1] == ["--"] else args.program
+        if not program:
+            parser.exit(2, "octantcompass launch: no command to run (in Steam: octantcompass launch %command%)\n")
+        return launch(places, program, serve_arguments(args))
     if args.command == "gui":
         # Before the settings are read: the window is where a setting that keeps OctantCompass from starting is fixed.
         engine = FakeVectorEngine() if args.fake_engine else OctantVectorEngine()

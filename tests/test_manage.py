@@ -82,7 +82,7 @@ def test_status_shows_the_db_notice_and_each_views_credits(tmp_path):
         assert db["views"] == ["a@1", "b@1"]
 
 
-def test_status_presets_environments_and_log(tmp_path):
+def test_status_environments_and_log(tmp_path):
     client, pairing = client_for(tmp_path)
     with client:
         wait_ready(client)
@@ -90,10 +90,8 @@ def test_status_presets_environments_and_log(tmp_path):
         assert status["status"] == "ready" and status["db"]["dbVersion"] == "fake"
         assert status["dbPath"] == str(tmp_path / "db") and status["dataDir"] == str(tmp_path)
         assert status["canStop"] is False
-        presets = ui(client, "/manage/presets").json()
-        assert presets == client.app.state.engine.engine.presets(None)
         token = client.post("/v1/pair", json={"secret": "local-secret", "name": "synthetic"},
-                            headers={"OctantPath-Api-Version": "2.0"}).json()["token"]
+                            headers={"OctantPath-Api-Version": "3.0"}).json()["token"]
         environments = ui(client, "/manage/environments").json()["environments"]
         assert [(e["name"], e["signals"]) for e in environments] == [("synthetic", 0)]
         code = ui(client, "/manage/pair-code", {}).json()

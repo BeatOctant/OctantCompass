@@ -17,11 +17,11 @@ from .activity import RecentLog, log
 from .cache import SignalCache
 from .config import LiveConfig
 from .engine import DBError, RequestError, SeedNotEmbeddedError, SeedNotInDBError, UnknownPresetError
-from .schemas import ProfileRequest, RecommendationRequest, SignalsRequest, validate_events
+from .schemas import ChartsRequest, CountRequest, ProfileRequest, RecommendationRequest, SignalsRequest, validate_events
 from .service import RecommendationService, utc_now
 from .manage import create_router, new_key
 
-API_VERSION = "2.0"
+API_VERSION = "3.1"
 
 
 class PairRequest(BaseModel):
@@ -218,7 +218,8 @@ def create_app(config, pairing, state, *, clock=utc_now, watch_db=None, announce
         # Contract 1 shape (OctantSpecs contracts/examples/engine-runtime) to contract 3; order and items unchanged.
         return {"requestId": str(uuid4()), "dbVersion": result["dbVersion"], "candidates": result["items"],
                 "aims": result["aims"], "replaced": result["replaced"],
-                "ignoredWeights": result["ignoredWeights"]}
+                "ignoredWeights": result["ignoredWeights"], "ignoredFilters": result["ignoredFilters"],
+                "overriddenFilters": result["overriddenFilters"]}
 
     @app.get("/v1/presets")
     def preset_list():
@@ -245,6 +246,27 @@ def create_app(config, pairing, state, *, clock=utc_now, watch_db=None, announce
         service = RecommendationService(state.engine, clock)
         try:
             return await asyncio.to_thread(service.describe, snapshot.db, history, body.model_dump(exclude_unset=True))
+        except (RequestError, DBError) as exc:
+            return engine_error(exc)
+
+    # The DB's values as contract 1 returns them (OctantSpecs contracts/mod-api.md): the host shapes nothing for a screen.
+    @app.post("/v1/charts")
+    async def chart_values(body: ChartsRequest):
+        snapshot = state.snapshot
+        if snapshot.status != "ready":
+            return error(503, "not_ready", "the recommendation database is not ready")
+        try:
+            return await asyncio.to_thread(state.engine.charts, snapshot.db, body.hashes)
+        except (RequestError, DBError) as exc:
+            return engine_error(exc)
+
+    @app.post("/v1/count")
+    async def chart_count(body: CountRequest):
+        snapshot = state.snapshot
+        if snapshot.status != "ready":
+            return error(503, "not_ready", "the recommendation database is not ready")
+        try:
+            return await asyncio.to_thread(state.engine.count, snapshot.db, body.filters)
         except (RequestError, DBError) as exc:
             return engine_error(exc)
 

@@ -49,6 +49,26 @@ class RecommendationRequest(WireModel):
     params: dict[str, Any] = None
 
 
+# Contract 3 ChartsRequest: at most this many hashes in one request. A larger one is refused, not cut short, so that a
+# bug in the mod cannot make the host read a huge list.
+CHARTS_MAX = 500
+VersionHash = Annotated[StrictStr, Field(pattern=r"^[0-9a-fA-F]{40}$"), AfterValidator(str.lower)]
+
+
+class ChartsRequest(WireModel):
+    hashes: Annotated[list[VersionHash], Field(min_length=1, max_length=CHARTS_MAX)]
+
+    @model_validator(mode="after")
+    def unique_hashes(self):
+        if len(set(self.hashes)) != len(self.hashes):
+            raise ValueError("the hashes repeat")
+        return self
+
+
+class CountRequest(WireModel):
+    filters: dict[str, Any]
+
+
 class SignalsRequest(WireModel):
     # Validate each entry separately: a malformed event must not discard its batch.
     events: list[Any]
@@ -67,7 +87,8 @@ class SignalEvent(WireModel):
     def utc_timestamp(self):
         from datetime import datetime, timedelta
 
-        at = datetime.fromisoformat(self.at.replace("Z", "+00:00"))
+        # contract 3 writes UTC as Z, z or +00:00; fromisoformat does not read a lowercase z
+        at = datetime.fromisoformat(self.at[:-1] + "+00:00" if self.at[-1:] in ("Z", "z") else self.at)
         if "T" not in self.at or at.utcoffset() != timedelta(0):
             raise ValueError("at must be an ISO 8601 UTC timestamp")
         return self

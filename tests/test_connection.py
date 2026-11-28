@@ -17,7 +17,7 @@ from octantcompass.pairing import Pairing, digest
 from test_presets import Relay
 from conftest import standing_secret
 
-HEADERS = {"OctantPath-Api-Version": "2.0"}
+HEADERS = {"OctantPath-Api-Version": "3.0"}
 
 
 def wait_ready(client):
@@ -86,15 +86,15 @@ def test_revoke_deletes_the_environment(tmp_path):
     assert json.loads(pairing.path.read_text())["environments"] == [{"id": "kept", "name": "kept", "tokenHash": "y"}]
 
 
-@pytest.mark.parametrize("version", [None, "3.0"])
-@pytest.mark.parametrize("route", ["/v1/pair", "/v1/recommendations", "/v1/signals", "/v1/profile"])
+@pytest.mark.parametrize("version", [None, "2.0", "4.0"])
+@pytest.mark.parametrize("route", ["/v1/pair", "/v1/recommendations", "/v1/signals", "/v1/profile", "/v1/charts", "/v1/count"])
 def test_version_before_auth_or_shape(tmp_path, version, route):
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), Pairing(tmp_path / "pairing.json"), EngineState(FakeVectorEngine()))) as client:
         response = client.post(route, content="broken json", headers={} if version is None else {"OctantPath-Api-Version": version})
         assert response.status_code == 426
         body = response.json()["error"]
         assert body["code"] == "version_mismatch"
-        assert body["apiVersion"] == "2.0"
+        assert body["apiVersion"] == "3.1"
         assert body["requestApiVersion"] == version
         assert client.get("/v1/health", headers={"OctantPath-Api-Version": "99.0"}).status_code == 200
 
@@ -103,7 +103,7 @@ def test_minor_version_and_validation(tmp_path):
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "local-secret")
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, EngineState(FakeVectorEngine()))) as client:
-        assert client.post("/v1/pair", json={"secret": "local-secret", "name": "synthetic"}, headers={"OctantPath-Api-Version": "2.99"}).status_code == 200
+        assert client.post("/v1/pair", json={"secret": "local-secret", "name": "synthetic"}, headers={"OctantPath-Api-Version": "3.99"}).status_code == 200
         for body in ({}, {"secret": 123, "name": "test"}, {"secret": "local-secret", "name": None}):
             response = client.post("/v1/pair", json=body, headers=HEADERS)
             assert response.status_code == 400
@@ -273,7 +273,7 @@ def test_resting_db_loads_for_a_paired_request_and_is_let_go_when_idle(tmp_path)
         time.sleep(0.1)
         # Nobody asked: no DB, and neither an unpaired health check nor the window's status loads it.
         assert client.get("/v1/health").json() | {"hostVersion": None} == {
-            "apiVersion": "2.0", "hostVersion": None, "status": "loading", "db": None}
+            "apiVersion": "3.1", "hostVersion": None, "status": "loading", "db": None}
         assert client.get("/manage/status", headers=page).json()["status"] == "resting"
         assert opened == [] and state.snapshot.resting
         # A paired request answers "not ready" at once and starts the load.

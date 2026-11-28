@@ -15,11 +15,9 @@ from . import (DBError, EngineIncompatibleError, EngineUnavailableError, Request
 
 
 # The contract-1 runtime API this OctantCompass uses: the same major version, and at least this minor
-# version (OctantSpecs contracts/engine-runtime.md, 版の付け方). Presets, expand_preset, SeedNotEmbeddedError and
-# UnknownPresetError joined 1.0 without a new version, and so did import_archive and info()'s notice and credits;
-# the OctantVector this OctantCompass installs (0.9) has them all, read_info too, and the 0.8.0 guards against a tar bomb
-# and runaway params.
-SUPPORTED_API = (1, 0)
+# version (OctantSpecs contracts/engine-runtime.md, 版の付け方). 2.0 decides the population with filters
+# (params.filters, the hands' handFilters) and lists them with the hands; 2.1 adds charts and count.
+SUPPORTED_API = (2, 1)
 
 
 def is_supported(api_version):
@@ -107,6 +105,12 @@ class OctantVectorEngine:
             raise FileNotFoundError(path)
         return self._call(runtime.read_info, path)
 
+    def read_presets(self, path):
+        runtime = self._load_runtime()
+        if not Path(path).exists():
+            raise FileNotFoundError(path)
+        return self._call(runtime.read_presets, path)
+
     def recommend(self, db, history, request, params):
         runtime = self._load_runtime()
         return self._call(runtime.recommend, db, history, request, params)
@@ -122,6 +126,14 @@ class OctantVectorEngine:
     def describe(self, db, history, params):
         runtime = self._load_runtime()
         return self._call(runtime.describe, db, history, params)
+
+    def charts(self, db, hashes):
+        runtime = self._load_runtime()
+        return self._call(runtime.charts, db, hashes)
+
+    def count(self, db, filters):
+        runtime = self._load_runtime()
+        return self._call(runtime.count, db, filters)
 
     def plan_update(self, index, local_version):
         runtime = self._load_runtime()

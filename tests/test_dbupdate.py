@@ -76,7 +76,7 @@ def test_switch_waits_for_open_and_info_and_preserves_inflight_request(tmp_path)
     state = EngineState(Engine())
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
-    headers = {"OctantPath-Api-Version": "2.0", "Authorization": f'Bearer {pairing.pair("synthetic", "test")}' }
+    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f'Bearer {pairing.pair("synthetic", "test")}' }
     with TestClient(create_app(Config(tmp_path, idle_minutes=0, db=tmp_path / "old"), pairing, state)) as client:
         wait_ready(client)
         old = state.snapshot
@@ -114,7 +114,7 @@ def test_unsupported_index_health_example_and_continued_recommendations(tmp_path
     state = EngineState(Engine(info=info))
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
-    headers = {"OctantPath-Api-Version": "2.0", "Authorization": f'Bearer {pairing.pair("synthetic", "test")}' }
+    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f'Bearer {pairing.pair("synthetic", "test")}' }
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, state)) as client:
         wait_ready(client)
         old = state.snapshot

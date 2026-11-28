@@ -96,6 +96,14 @@ def test_unsupported_type_is_counted_but_kept_out_of_the_history(tmp_path):
         assert history(client) == [first, later]
 
 
+@pytest.mark.parametrize("at", ["2026-10-04T13:00:00Z", "2026-10-04T13:00:00z", "2026-10-04T13:00:00+00:00",
+                                "2026-10-04T13:00:00.1234567Z"])
+def test_every_utc_form_of_contract_3_is_accepted(tmp_path, at):
+    with connected(tmp_path, FakeVectorEngine()) as (client, headers):
+        assert send(client, headers, [play(at)]).json() == {"count": 1, "rejected": []}
+        assert history(client) == [play(at)]
+
+
 @pytest.mark.parametrize("event", [None, [], {}, {"type": []},
     play("2026-10-04T13:00:00"), play("2026-10-04T13:00:00+01:00"),
     play("invalid"), play("2026-10-04T13:00:00Z", "invalid"),

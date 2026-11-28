@@ -29,7 +29,7 @@ def test_profile_environment_history_and_params(tmp_path, example):
     engine = FakeVectorEngine()
     with connected(tmp_path, engine) as (client, first):
         token = client.post("/v1/pair", json={"secret": "synthetic", "name": "second"},
-                            headers={"OctantPath-Api-Version": "2.0"}).json()["token"]
+                            headers={"OctantPath-Api-Version": "3.0"}).json()["token"]
         second = {**first, "Authorization": f"Bearer {token}"}
         history = example("signals.request.json")["events"]
         assert client.post("/v1/signals", json={"events": history}, headers=first).status_code == 200

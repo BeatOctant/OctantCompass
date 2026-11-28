@@ -6,6 +6,8 @@
   ],
   "unknownEvents": 0,
   "ignoredWeights": [],
+  "ignoredFilters": [],
+  "overriddenFilters": [],
   "items": [
     {
       "hash": "2222222222222222222222222222222222222222",
