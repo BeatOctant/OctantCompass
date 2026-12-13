@@ -36,6 +36,11 @@
     { "id": "player.daysSincePlayed", "source": "player", "type": "range", "unit": "days",
       "label": { "en": "Days since played", "ja": "最後に遊んでからの日数" } },
     { "id": "player.outOfRange", "source": "player", "type": "set", "modes": ["exclude", "include"],
-      "label": { "en": "Outside your range", "ja": "実力の範囲の外" } }
+      "label": { "en": "Outside your range", "ja": "実力の範囲の外" } },
+    { "id": "game.installed", "source": "game", "type": "set", "modes": ["exclude", "include", "only"],
+      "label": { "en": "Installed maps", "ja": "持っているマップ" } },
+    { "id": "db.mods", "source": "db", "type": "values", "rows": "charts", "ops": ["any", "all", "none"],
+      "choices": ["Chroma", "Noodle Extensions", "Mapping Extensions", "Vivify"],
+      "label": { "en": "Mods", "ja": "mod" } }
   ]
 }

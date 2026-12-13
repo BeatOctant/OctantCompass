@@ -1,8 +1,8 @@
 {
   "error": {
     "code": "version_mismatch",
-    "message": "OctantCompass speaks API 3.1 and OctantPath sent 2.0; update OctantPath",
-    "apiVersion": "3.1",
-    "requestApiVersion": "2.0"
+    "message": "OctantCompass speaks API 4.0 and OctantPath sent 3.2; update OctantPath",
+    "apiVersion": "4.0",
+    "requestApiVersion": "3.2"
   }
 }

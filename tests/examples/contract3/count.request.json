@@ -1,5 +1,5 @@
 {
   "filters": {
-    "db.mapper": { "only": ["beatsaver:1001"] }
+    "db.mapper": { "any": ["beatsaver:1001"] }
   }
 }

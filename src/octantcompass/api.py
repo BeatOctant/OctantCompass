@@ -21,7 +21,7 @@ from .schemas import ChartsRequest, CountRequest, ProfileRequest, Recommendation
 from .service import RecommendationService, utc_now
 from .manage import create_router, new_key
 
-API_VERSION = "3.1"
+API_VERSION = "4.0"
 
 
 class PairRequest(BaseModel):

@@ -23,7 +23,7 @@ def runtime(monkeypatch, engine_example, example, tmp_path):
     (tmp_path / "db").mkdir()
     package = ModuleType("octantvector")
     module = ModuleType("octantvector.runtime")
-    module.API_VERSION = "2.1"
+    module.API_VERSION = "3.0"
     module.DBError = type("DBError", (Exception,), {})
     module.VersionError = type("VersionError", (module.DBError,), {})
     module.RequestError = type("RequestError", (Exception,), {})
@@ -239,7 +239,7 @@ def test_signature_warnings_are_translated_and_others_pass(runtime, tmp_path):
     assert [(w.category, str(w.message)) for w in caught] == [(SignatureWarning, "v3: synthetic: no manifest.sig")]
 
 
-@pytest.mark.parametrize("version", ["1.2", "1.10", "2.0", "3.0", "2", "2.x", "garbage", None, "missing"])
+@pytest.mark.parametrize("version", ["1.2", "1.10", "2.0", "2.2", "4.0", "3", "3.x", "garbage", None, "missing"])
 def test_incompatible_api_version_never_opens_db(runtime, monkeypatch, tmp_path, version):
     package, module = runtime
     if version == "missing":
@@ -262,7 +262,7 @@ def test_a_state_that_does_not_hold_checks_the_db_and_keeps_only_its_info(runtim
     assert prepared.status == "ready" and prepared.info == held.info
 
 
-@pytest.mark.parametrize("version", ["2.1", "2.2", "2.10"])
+@pytest.mark.parametrize("version", ["3.0", "3.1", "3.10"])
 def test_compatible_api_version_is_ready(runtime, tmp_path, version):
     _, module = runtime
     module.API_VERSION = version
@@ -328,11 +328,11 @@ def test_runtime_recommendation_errors_reach_http(runtime, tmp_path, upstream, s
 def test_version_check_precedes_missing_db(runtime, tmp_path):
     package, module = runtime
     path = tmp_path / "missing"
-    module.API_VERSION = "3.0"
+    module.API_VERSION = "2.2"
     state = EngineState(OctantVectorEngine())
     state.load(path)
     assert state.snapshot.reason == "engine_incompatible"
-    module.API_VERSION = "2.1"
+    module.API_VERSION = "3.0"
     state = EngineState(OctantVectorEngine())
     state.load(path)
     assert state.snapshot.reason == "db_missing"
@@ -372,7 +372,7 @@ def test_adapter_http_relays_presets_and_expanded_requests(runtime, tmp_path, ex
 def test_supported_api_and_a_fixed_octantvector():
     import re
     import tomllib
-    assert SUPPORTED_API == (2, 1)
+    assert SUPPORTED_API == (3, 0)
     project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
     source = project["tool"]["uv"]["sources"]["octantvector"]
     assert source["git"] == "https://github.com/BeatOctant/OctantVector.git"

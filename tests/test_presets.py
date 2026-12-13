@@ -43,8 +43,12 @@ def assert_presets_shape(listing):
     assert isinstance(listing["revision"], str) and isinstance(listing["presets"], list) and isinstance(listing["filters"], list)
     for item in listing["filters"]:
         assert {"id", "source", "type", "label"} <= item.keys()
-        assert re.fullmatch(r"(db|player)\.[A-Za-z0-9_]+", item["id"]) and item["id"].split(".")[0] == item["source"]
+        assert re.fullmatch(r"(db|player|game)\.[A-Za-z0-9_]+", item["id"]) and item["id"].split(".")[0] == item["source"]
         assert_text(item["label"])
+        if item["type"] == "set":
+            assert isinstance(item["modes"], list)
+        if item["type"] == "values":
+            assert isinstance(item["ops"], list) and all(isinstance(op, str) for op in item["ops"])
     for preset in listing["presets"]:
         assert {"id", "label", "inputs"} <= preset.keys() <= {"id", "label", "group", "hint", "inputs"}
         assert re.fullmatch(r"[a-z0-9_-]+", preset["id"])

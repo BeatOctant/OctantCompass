@@ -46,6 +46,8 @@ class RecommendationRequest(WireModel):
     difficulty: StrictStr | Annotated[Number, Field(ge=0, le=1)] = None
     chartsPerMap: Annotated[StrictInt, Field(ge=1)] = None
     exclude: list[Exclusion] = None
+    # Contract 3 gameSets: the maps of each game filter (game.installed: the installed maps), passed on to contract 1.
+    gameSets: dict[str, list[Hash]] = None
     params: dict[str, Any] = None
 
 

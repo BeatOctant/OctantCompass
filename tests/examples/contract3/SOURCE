@@ -1,3 +1,4 @@
 OctantSpecs の contracts/examples/mod-api から写した
 OctantSpecs ref: main（2026-11-15 に写した。hostVersion はテストが OctantCompass の版で、health.ready.json の instanceId はペアリングの結果で埋める）
 charts と count の例は 2026-11-27 に写した
+値の形 any/all/none と版 4.0 の例は 2026-12-10 に写した（count.request・presets.response・health・error.version_mismatch）

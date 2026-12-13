@@ -25,7 +25,7 @@ def connected(tmp_path, engine, clock=lambda: EXAMPLE_NOW):
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
     token = pairing.pair("synthetic", "synthetic environment")
-    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f"Bearer {token}"}
+    headers = {"OctantPath-Api-Version": "4.0", "Authorization": f"Bearer {token}"}
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, EngineState(engine), clock=clock)) as client:
         deadline = time.monotonic() + 3
         while client.get("/v1/health").json()["status"] == "loading":
@@ -156,7 +156,7 @@ def test_loading_recommendation_returns_503_and_engine_does_not_block_health(tmp
     pairing = Pairing(tmp_path / "pairing.json")
     standing_secret(pairing, "synthetic")
     token = pairing.pair("synthetic", "synthetic")
-    headers = {"OctantPath-Api-Version": "3.0", "Authorization": f"Bearer {token}"}
+    headers = {"OctantPath-Api-Version": "4.0", "Authorization": f"Bearer {token}"}
     with TestClient(create_app(Config(tmp_path, idle_minutes=0), pairing, EngineState(Engine()))) as client:
         try:
             assert load_started.wait(timeout=2)
@@ -208,3 +208,15 @@ def test_hashes_are_compared_in_lowercase(tmp_path):
         assert client.post("/v1/recommendations", json=request, headers=headers).status_code == 200
         assert engine.calls[-1][2]["seed"]["hash"] == upper.lower()
         assert engine.calls[-1][2]["exclude"][0]["hash"] == upper.lower()
+
+
+def test_the_game_sets_are_passed_on(tmp_path):
+    # Contract 3 gameSets reach contract 1 as they are, with the hashes in lowercase.
+    engine = FakeVectorEngine()
+    upper = "8DFC3BAEFA47765DDA2918619E772FB01ACDA858"
+    with connected(tmp_path, engine) as (client, headers):
+        request = {"count": 2, "gameSets": {"game.installed": [upper]}}
+        assert client.post("/v1/recommendations", json=request, headers=headers).status_code == 200
+        assert engine.calls[-1][2]["gameSets"] == {"game.installed": [upper.lower()]}
+        bad = {"count": 2, "gameSets": {"game.installed": "x"}}
+        assert client.post("/v1/recommendations", json=bad, headers=headers).status_code == 400

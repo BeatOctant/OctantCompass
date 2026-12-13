@@ -91,7 +91,7 @@ def test_status_environments_and_log(tmp_path):
         assert status["dbPath"] == str(tmp_path / "db") and status["dataDir"] == str(tmp_path)
         assert status["canStop"] is False
         token = client.post("/v1/pair", json={"secret": "local-secret", "name": "synthetic"},
-                            headers={"OctantPath-Api-Version": "3.0"}).json()["token"]
+                            headers={"OctantPath-Api-Version": "4.0"}).json()["token"]
         environments = ui(client, "/manage/environments").json()["environments"]
         assert [(e["name"], e["signals"]) for e in environments] == [("synthetic", 0)]
         code = ui(client, "/manage/pair-code", {}).json()
