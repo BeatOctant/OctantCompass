@@ -33,7 +33,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # Not ubuntu-latest: the Linux executable takes OpenSSL, glibc and the other libraries Python needs from the
+          # user's system (octantcompass.spec), so Python and its extension modules must be built against versions no
+          # newer than the oldest system it supports. Built on a newer Ubuntu, _ssl asks for OpenSSL symbols that
+          # Ubuntu 24.04 does not have and the executable stops on start. Raise this only with README.md's Linux line.
+          - os: ubuntu-24.04
             exe: dist/octantcompass
           - os: windows-latest
             exe: dist/octantcompass.exe
