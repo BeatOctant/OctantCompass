@@ -17,6 +17,12 @@ def play(at, result="clear"):
             "result": result, "modifiers": {"speed": 1.5, "noFail": True}}
 
 
+def practice(at, result="clear", **settings):
+    return {"type": "practice_play", "hash": "a" * 40,
+            "characteristic": "Standard", "difficulty": "Expert", "at": at,
+            "result": result, "modifiers": {"speed": 1.0, "noFail": True}, "practice": settings}
+
+
 def send(client, headers, events, *, replace=False):
     method = client.put if replace else client.post
     return method("/v1/signals", json={"events": events}, headers=headers)
@@ -35,12 +41,12 @@ def test_examples_history_granularity_and_new_signals(tmp_path, example):
         response = send(client, headers, events)
         assert response.status_code == 200
         assert response.json() == example("signals.response.json")
-        assert client.get("/v1/health", headers=headers).json()["signals"] == 9
+        assert client.get("/v1/health", headers=headers).json()["signals"] == len(events)
         assert client.post("/v1/recommendations", json={"count": 2, "difficulty": "auto"}, headers=headers).status_code == 200
         assert engine.calls[-1][1] == events
         assert engine.calls[-1][2]["difficulty"] == "warmup"
         event = play("2026-10-04T12:07:00Z", "quit")
-        assert send(client, headers, [event]).json()["count"] == 10
+        assert send(client, headers, [event]).json()["count"] == len(events) + 1
         params = {"minViewWeight": 0.5, "sessionGapMinutes": 30, "warmupPlays": 3, "future": True}
         client.post("/v1/recommendations", json={"count": 2, "difficulty": "auto", "params": params}, headers=headers)
         assert engine.calls[-1][1] == events + [event]
@@ -74,10 +80,10 @@ def test_replace_then_append(tmp_path, example):
     events = example("signals.request.json")["events"]
     with connected(tmp_path, FakeVectorEngine()) as (client, headers):
         assert send(client, headers, events[:5]).json() == {"count": 5, "rejected": []}
-        assert send(client, headers, events, replace=True).json() == {"count": 9, "rejected": []}
+        assert send(client, headers, events, replace=True).json() == {"count": len(events), "rejected": []}
         assert history(client) == events
         later = play("2026-10-04T13:00:00Z")
-        assert send(client, headers, [later]).json() == {"count": 10, "rejected": []}
+        assert send(client, headers, [later]).json() == {"count": len(events) + 1, "rejected": []}
         assert history(client) == events + [later]
         # A copied game folder under the same token replaces the history with its own record.
         copy = events[:3] + [play("2026-10-05T10:00:00Z")]
@@ -117,6 +123,32 @@ def test_malformed_events_are_isolated(tmp_path, event):
         assert history(client) == []
 
 
+def test_practice_plays_enter_the_history(tmp_path):
+    events = [practice("2026-10-04T13:00:00Z", startSongTime=62.5, speed=0.8),
+              practice("2026-10-04T13:01:00Z", "restart"),
+              {**practice("2026-10-04T13:02:00Z"), "practice": None, "future": 1}]
+    del events[2]["practice"]
+    with connected(tmp_path, FakeVectorEngine()) as (client, headers):
+        assert send(client, headers, events).json() == {"count": 3, "rejected": []}
+        assert history(client) == events
+
+
+@pytest.mark.parametrize("event", [practice("2026-10-04T13:00:00Z", "invalid"),
+    practice("2026-10-04T13:00:00Z", speed=0), practice("2026-10-04T13:00:00Z", startSongTime=-1),
+    {**practice("2026-10-04T13:00:00Z"), "modifiers": None}])
+def test_malformed_practice_plays_are_isolated(tmp_path, event):
+    with connected(tmp_path, FakeVectorEngine()) as (client, headers):
+        assert send(client, headers, [event]).json() == {"count": 1, "rejected": [{"index": 0, "reason": "invalid_event"}]}
+
+
+def test_practice_plays_do_not_count_toward_the_session():
+    history = [play("2026-10-04T13:00:00Z")] + [practice(f"2026-10-04T13:0{i}:00Z") for i in range(1, 5)]
+    engine = FakeVectorEngine()
+    service = RecommendationService(engine, lambda: datetime(2026, 10, 4, 13, 6, tzinfo=timezone.utc))
+    service.recommend(object(), history, {"count": 1, "difficulty": "auto", "params": {"warmupPlays": 3}})
+    assert engine.calls[-1][2]["difficulty"] == "warmup"
+
+
 @pytest.mark.parametrize("engine", [FakeVectorEngine(error=EngineUnavailableError()), FakeVectorEngine()])
 def test_signals_do_not_require_ready_db(tmp_path, engine):
     with connected(tmp_path, engine) as (client, headers):
@@ -134,9 +166,9 @@ def test_concurrent_sends_and_deletion(example):
     cache = SignalCache()
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda _: cache.receive("env", validate_events(events)), range(4)))
-    assert sorted(result["count"] for result in results) == [9, 18, 27, 36]
+    assert sorted(result["count"] for result in results) == [len(events) * k for k in range(1, 5)]
     assert cache.history("env") == events * 4
-    assert cache.receive("env", validate_events(events), replace=True)["count"] == 9
+    assert cache.receive("env", validate_events(events), replace=True)["count"] == len(events)
     cache.delete("env")
     assert cache.count("env") == 0 and cache.history("env") == []
 
@@ -186,6 +218,19 @@ def test_invalid_session_params_return_400(tmp_path, gap):
     with connected(tmp_path, FakeVectorEngine()) as (client, headers):
         response = client.post("/v1/recommendations", json={"count": 1, "difficulty": "auto", "params": {"sessionGapMinutes": gap}}, headers=headers)
         assert response.status_code == 400
+
+
+def test_rating_reaches_the_history_and_an_unknown_value_is_rejected(tmp_path):
+    def rating(value, at):
+        return {"type": "rating", "hash": "d" * 40, "characteristic": "Standard", "difficulty": "Hard",
+                "value": value, "at": at}
+    good, unknown, bare = rating("good", "2026-10-04T13:00:00Z"), rating("great", "2026-10-04T13:01:00Z"), rating("bad", "2026-10-04T13:02:00Z")
+    del bare["characteristic"]
+    with connected(tmp_path, FakeVectorEngine()) as (client, headers):
+        result = send(client, headers, [good, unknown, bare]).json()
+        assert result == {"count": 3, "rejected": [{"index": 1, "reason": "invalid_event"},
+                                                   {"index": 2, "reason": "invalid_event"}]}
+        assert history(client) == [good]
 
 
 def test_all_map_signals_preserve_original_fields(tmp_path):

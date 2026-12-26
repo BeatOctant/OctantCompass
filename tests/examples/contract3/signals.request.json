@@ -30,6 +30,22 @@
       "at": "2026-10-04T12:00:00Z"
     },
     {
+      "type": "practice_play",
+      "hash": "2222222222222222222222222222222222222222",
+      "characteristic": "Standard",
+      "difficulty": "Hard",
+      "result": "clear",
+      "modifiers": {
+        "speed": 1.0,
+        "noFail": true
+      },
+      "practice": {
+        "startSongTime": 62.5,
+        "speed": 0.8
+      },
+      "at": "2026-10-04T12:02:00Z"
+    },
+    {
       "type": "play",
       "hash": "2222222222222222222222222222222222222222",
       "characteristic": "Standard",
@@ -55,6 +71,14 @@
       "type": "like_removed",
       "hash": "2222222222222222222222222222222222222222",
       "at": "2026-10-04T12:04:40Z"
+    },
+    {
+      "type": "rating",
+      "hash": "2222222222222222222222222222222222222222",
+      "characteristic": "Standard",
+      "difficulty": "Hard",
+      "value": "good",
+      "at": "2026-10-04T12:04:50Z"
     },
     {
       "type": "user_delete",

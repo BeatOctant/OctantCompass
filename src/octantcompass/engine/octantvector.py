@@ -17,8 +17,8 @@ from . import (DBError, EngineIncompatibleError, EngineUnavailableError, Request
 # The contract-1 runtime API this OctantCompass uses: the same major version, and at least this minor
 # version (OctantSpecs contracts/engine-runtime.md, 版の付け方). Filters decide the population (params.filters, the
 # hands' handFilters) and are listed with the hands, with charts and count, the game filters and their gameSets;
-# 3.0 takes a values filter as ops (any, all, none) over a list or "seed".
-SUPPORTED_API = (3, 0)
+# 3.0 takes a values filter as ops (any, all, none) over a list or "seed"; 3.2 reads a Good rating as a liked mark.
+SUPPORTED_API = (3, 2)
 
 
 def is_supported(api_version):

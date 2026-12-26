@@ -74,8 +74,9 @@ def test_standalone_lifecycle_pair_history_profile_and_recommendations(executabl
                                   capture_output=True, text=True, timeout=10).stdout.strip()
             token = call("/v1/pair", {"secret": code, "name": "synthetic frozen test"})["token"]
             headers["Authorization"] = f"Bearer {token}"
-            assert call("/v1/signals", example("signals.request.json"))["count"] == 9
-            assert call("/v1/health")["signals"] == 9
+            signals = example("signals.request.json")
+            assert call("/v1/signals", signals)["count"] == len(signals["events"])
+            assert call("/v1/health")["signals"] == len(signals["events"])
             assert call("/v1/profile", example("profile.request.json")) == {}
             assert call("/v1/recommendations", {"count": 3})["candidates"] == []
         finally:

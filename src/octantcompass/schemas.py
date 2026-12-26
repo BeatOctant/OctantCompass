@@ -118,6 +118,26 @@ class PlaySignal(ChartSignal):
         return self
 
 
+class PracticeSettings(WireModel):
+    startSongTime: Annotated[Number, Field(ge=0)] = None
+    speed: Annotated[Number, Field(gt=0)] = None
+
+
+class PracticePlaySignal(ChartSignal):
+    # A practice-mode play: shaped like a play without accuracy, plus where and how fast the practice ran.
+    # Kept in the history like every signal OctantPath sends; OctantVector does not use it for recommending
+    # (OctantSpecs octantvector/law.md 4.1).
+    result: StrictStr
+    modifiers: PlayModifiers
+    practice: PracticeSettings = None
+
+    @model_validator(mode="after")
+    def known_result(self):
+        if self.result not in {"clear", "fail", "quit", "restart"}:
+            raise ValueError("unknown play result")
+        return self
+
+
 class ImportedPlaySignal(ChartSignal):
     source: StrictStr
     count: Annotated[StrictInt, Field(ge=0)]
@@ -129,11 +149,21 @@ class RecommendationSignal(ChartSignal):
     stage: StrictStr
 
 
+class RatingSignal(ChartSignal):
+    value: StrictStr
+
+    @model_validator(mode="after")
+    def known_value(self):
+        if self.value not in {"good", "bad", "none"}:
+            raise ValueError("unknown rating value")
+        return self
+
+
 def validate_events(events):
     from pydantic import ValidationError
 
-    models = {"play": PlaySignal, "imported_play": ImportedPlaySignal,
-              "recommendation": RecommendationSignal,
+    models = {"play": PlaySignal, "practice_play": PracticePlaySignal, "imported_play": ImportedPlaySignal,
+              "recommendation": RecommendationSignal, "rating": RatingSignal,
               **{name: SignalEvent for name in ("upvote", "downvote", "like", "like_removed", "user_delete")}}
     validated = []
     for event in events:

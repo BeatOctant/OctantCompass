@@ -94,7 +94,7 @@ def test_version_before_auth_or_shape(tmp_path, version, route):
         assert response.status_code == 426
         body = response.json()["error"]
         assert body["code"] == "version_mismatch"
-        assert body["apiVersion"] == "4.0"
+        assert body["apiVersion"] == "4.2"
         assert body["requestApiVersion"] == version
         assert client.get("/v1/health", headers={"OctantPath-Api-Version": "99.0"}).status_code == 200
 
@@ -273,7 +273,7 @@ def test_resting_db_loads_for_a_paired_request_and_is_let_go_when_idle(tmp_path)
         time.sleep(0.1)
         # Nobody asked: no DB, and neither an unpaired health check nor the window's status loads it.
         assert client.get("/v1/health").json() | {"hostVersion": None} == {
-            "apiVersion": "4.0", "hostVersion": None, "status": "loading", "db": None}
+            "apiVersion": "4.2", "hostVersion": None, "status": "loading", "db": None}
         assert client.get("/manage/status", headers=page).json()["status"] == "resting"
         assert opened == [] and state.snapshot.resting
         # A paired request answers "not ready" at once and starts the load.
